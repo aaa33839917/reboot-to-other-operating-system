@@ -66,4 +66,6 @@ sudoers 片段内容：
 
 ## 许可
 
-MIT-NC（MIT 非商业变体）：自由使用/修改/分发，**商业获利用途除外**。见 [LICENSE](LICENSE)。
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)
+
+**MITNC-1.1**（MIT + No Capture License，源码可用许可，非 OSI 认证）：对除 Excluded Party 之外的所有人授予 MIT 式权利（使用/复制/修改/合并/发布/分发/再许可/出售）；NC = No Capture，**不是** Creative Commons 的 NonCommercial——商用、fork、转售对未排除实体完全免费。排除对象为"训练公开知识后锁死公开研究或 VIP 门控前沿模型"的 AI 实验室（ Conduct-based，30 天纠正自动恢复权利）。保留全部 TDM 权（EU 2019/790 Art. 4(3)）。全文见 [LICENSE](LICENSE)（SPDX: `LicenseRef-MITNC-1.1`）。
