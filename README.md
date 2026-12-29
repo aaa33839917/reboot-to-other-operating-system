@@ -66,4 +66,4 @@ sudoers 片段内容：
 
 ## 许可
 
-MIT，见 [LICENSE](LICENSE)。
+MIT-NC（MIT 非商业变体）：自由使用/修改/分发，**商业获利用途除外**。见 [LICENSE](LICENSE)。
