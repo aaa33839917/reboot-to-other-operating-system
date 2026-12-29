@@ -1,6 +1,6 @@
-# rebot-to-other-operating-system
+# reboot-to-other-operating-system
 
-rebot to other operating system —— Windows / Linux 双启（以及任意 EFI 启动项）的**一次性启动切换**桌面工具。
+reboot to other operating system —— Windows / Linux 双启（以及任意 EFI 启动项）的**一次性启动切换**桌面工具。
 基于 `efibootmgr` 的 `BootNext`：只生效一次，重启后自动恢复原启动顺序，不需要改 `BootOrder`。
 
 > 实现命名：GUI 二进制 `winboot-gui`，root 侧提权脚本 `/usr/local/bin/winboot`。
