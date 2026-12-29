@@ -192,6 +192,7 @@ static void refresh(void) {
 }
 
 static GtkWidget *g_vbox;
+static GtkWidget *g_copy_btn;
 
 /* 布局稳定后把窗口高度贴到内容 vbox 的自然高度，宽度保持不变 */
 static gboolean settle_resize_cb(gpointer w) {
@@ -217,7 +218,7 @@ static gboolean settle_resize_cb(gpointer w) {
 
 static void on_expander_toggled(GObject *exp, GParamSpec *ps, gpointer d) {
     (void)ps; (void)d;
-    (void)exp;
+    gtk_widget_set_visible(g_copy_btn, gtk_expander_get_expanded(GTK_EXPANDER(exp)));
     gtk_widget_queue_resize(g_win);
     /* 等重排完成再量高度，避免用到收起前的旧尺寸 */
     g_timeout_add(250, settle_resize_cb, g_win);
@@ -371,22 +372,23 @@ int main(int argc, char **argv) {
     gtk_box_pack_start(GTK_BOX(g_askbox), g_btns, FALSE, FALSE, 0);
     gtk_box_pack_start(GTK_BOX(vbox), g_askbox, FALSE, FALSE, 0);
 
-    /* 启动项列表：可展开/收起；复制按钮在元素内部，随收起一起隐藏 */
-    GtkWidget *expander = gtk_expander_new("启动项");
+    /* 启动项列表：可展开/收起；复制按钮在标题行右侧，收起时隐藏 */
+    GtkWidget *expander = gtk_expander_new(NULL);
+    GtkWidget *xlab = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+    gtk_box_pack_start(GTK_BOX(xlab), gtk_label_new("启动项"), FALSE, FALSE, 0);
+    g_copy_btn = gtk_button_new_with_label("复制");
+    g_signal_connect(g_copy_btn, "clicked", G_CALLBACK(on_copy), NULL);
+    gtk_box_pack_end(GTK_BOX(xlab), g_copy_btn, FALSE, FALSE, 0);
+    gtk_widget_set_visible(g_copy_btn, FALSE);
+    gtk_expander_set_label_widget(GTK_EXPANDER(expander), xlab);
     g_signal_connect(expander, "notify::expanded", G_CALLBACK(on_expander_toggled), NULL);
     gtk_box_pack_start(GTK_BOX(vbox), expander, TRUE, TRUE, 0);
 
     GtkWidget *elist = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
-    GtkWidget *copy_row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
-    GtkWidget *copy_btn = gtk_button_new_with_label("复制");
-    g_signal_connect(copy_btn, "clicked", G_CALLBACK(on_copy), NULL);
-    gtk_box_pack_end(GTK_BOX(copy_row), copy_btn, FALSE, FALSE, 0);
-    gtk_box_pack_start(GTK_BOX(elist), copy_row, FALSE, FALSE, 0);
-
     GtkWidget *scroll = gtk_scrolled_window_new(NULL, NULL);
     gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scroll),
                                    GTK_POLICY_AUTOMATIC, GTK_POLICY_AUTOMATIC);
-    gtk_widget_set_vexpand(scroll, TRUE);
+    gtk_widget_set_size_request(scroll, -1, 150);  /* 展开态列表固定约 8 行，多的滚动 */
     g_buf = gtk_text_buffer_new(NULL);
     GtkWidget *view = gtk_text_view_new_with_buffer(g_buf);
     gtk_text_view_set_editable(GTK_TEXT_VIEW(view), FALSE);
@@ -398,6 +400,10 @@ int main(int argc, char **argv) {
 
     gtk_widget_show_all(g_win);
     gtk_expander_set_expanded(GTK_EXPANDER(expander), FALSE);  /* 默认收起 */
+    /* show_all 会把隐藏按钮重新显示；按实际展开态同步一次复制按钮可见性 */
+    gtk_widget_set_visible(g_copy_btn, gtk_expander_get_expanded(GTK_EXPANDER(expander)));
+    if (getenv("WINBOOT_EXPAND"))
+        gtk_expander_set_expanded(GTK_EXPANDER(expander), TRUE);
     g_timeout_add(300, settle_resize_cb, g_win);
 
     detect();
