@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=winboot
+Comment=One-shot boot switcher (efibootmgr BootNext)
+Exec=@EXEC@
+Icon=winboot
+Terminal=false
+Categories=System;

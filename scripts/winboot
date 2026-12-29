@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+# winboot — 一次性启动到 Windows / Linux
+#
+# 用法:
+#   winboot           设置一次性启动 Windows，然后询问是否立即重启
+#   winboot --now     设置一次性启动 Windows 并立即重启
+#   winboot --linux   一次性启动回 Linux (debian)
+#   winboot --show    查看所有 UEFI 启动项
+#   winboot --bootnext <编号>  设置一次性启动到指定编号 (如 0004)
+#   winboot --reboot  立即重启 (3 秒倒计时)
+set -euo pipefail
+
+SCRIPT_PATH=/usr/local/bin/winboot
+
+# 自动提权到 root（/etc/sudoers.d/winboot 已配免密）
+if [[ $EUID -ne 0 ]]; then
+    if ! sudo -n -l 2>/dev/null | grep -q "$SCRIPT_PATH"; then
+        echo "需要 root 权限且免密 sudo 未配置，请手动运行: sudo $SCRIPT_PATH $*" >&2
+        exit 1
+    fi
+    exec sudo -n "$SCRIPT_PATH" "$@"
+fi
+
+label_of() {
+    # $1 = 启动项编号，如 0004
+    efibootmgr | grep "^Boot$1\*" | head -n1 | sed "s/^Boot$1\*[[:space:]]*//" | cut -f1
+}
+
+pick_first() {
+    # $1 = 大小写不敏感正则；优先按 BootOrder 顺序找，找不到再全表扫
+    local re="$1" order id line
+    order=$(efibootmgr | sed -n 's/^BootOrder:[[:space:]]*//p')
+    order=${order//,/ }
+    for id in $order; do
+        if label_of "$id" | grep -qiE "$re"; then
+            printf '%s' "$id"
+            return 0
+        fi
+    done
+    while IFS= read -r line; do
+        id=${line:4:4}
+        if printf '%s' "$line" | grep -qiE "$re"; then
+            printf '%s' "$id"
+            return 0
+        fi
+    done < <(efibootmgr | grep '^Boot[0-9A-Fa-f]\{4\}\*')
+    return 1
+}
+
+mode="${1:-}"
+case "$mode" in
+    --show)
+        efibootmgr
+        exit 0
+        ;;
+    --reboot)
+        echo "3 秒后重启… (Ctrl+C 取消)"
+        sleep 3
+        systemctl reboot
+        exit 0
+        ;;
+    --bootnext)
+        target_id="${2:-}"
+        if ! [[ "$target_id" =~ ^[0-9A-Fa-f]{4}$ ]]; then
+            echo "用法: winboot --bootnext <启动项编号, 如 0004>" >&2
+            exit 2
+        fi
+        desc="Boot$target_id"
+        ;;
+    --linux)
+        re='debian|ubuntu'
+        desc='Linux (debian)'
+        ;;
+    --now|'')
+        re='windows'
+        desc='Windows'
+        ;;
+    *)
+        echo "未知选项: $mode （支持: --now / --linux / --show / --bootnext / --reboot）" >&2
+        exit 2
+        ;;
+esac
+
+if [[ -z "${target_id:-}" ]]; then
+    target_id=$(pick_first "$re") || { echo "找不到匹配 '$re' 的启动项。" >&2; exit 3; }
+    target_label=$(label_of "$target_id")
+else
+    target_label=$(label_of "$target_id")
+fi
+
+efibootmgr --bootnext "$target_id" >/dev/null
+
+# 回读校验
+actual=$(efibootmgr | sed -n 's/^BootNext:[[:space:]]*//p')
+if [[ "$actual" != "$target_id" ]]; then
+    echo "设置失败: 期望 BootNext=$target_id, 实际='$actual'" >&2
+    exit 4
+fi
+
+echo "✅ 已设置一次性启动: Boot$target_id ($target_label)"
+echo "   下次重启进入 $desc，之后自动恢复原启动顺序。"
+
+if [[ "$mode" == "--now" ]]; then
+    echo "3 秒后重启… (Ctrl+C 取消)"
+    sleep 3
+    systemctl reboot
+elif [[ -t 0 ]]; then
+    read -r -p "现在重启吗? [y/N] " ans
+    if [[ "$ans" =~ ^[Yy] ]]; then
+        systemctl reboot
+    else
+        echo "未重启。想进 $desc 时执行 reboot 即可。"
+    fi
+fi

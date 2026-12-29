@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
+  <!-- 循环箭头：一次性重启（主弧 320°，缺口在顶部） -->
+  <path d="M 14.24 7.66 A 11 11 0 1 0 21.76 7.66"
+        fill="none" stroke="#3d7cc9" stroke-width="3" stroke-linecap="round"/>
+  <path d="M 17.81 6.23 L 22.64 5.22 L 20.88 10.10 Z" fill="#3d7cc9"/>
+  <!-- 2x2 方块：另一个系统 -->
+  <g fill="#5f6b7a">
+    <rect x="12.5" y="12.5" width="4.6" height="4.6" rx="1"/>
+    <rect x="12.5" y="18.9" width="4.6" height="4.6" rx="1"/>
+    <rect x="18.9" y="18.9" width="4.6" height="4.6" rx="1"/>
+  </g>
+  <!-- 高亮一块：即将进入的系统 -->
+  <rect x="18.9" y="12.5" width="4.6" height="4.6" rx="1" fill="#3d7cc9"/>
+</svg>

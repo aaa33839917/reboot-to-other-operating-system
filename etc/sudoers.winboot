@@ -1,0 +1,2 @@
+# winboot-gui 提权白名单：仅允许无参或带参调用安装好的 winboot 脚本
+@USER@ ALL=(root) NOPASSWD: /usr/local/bin/winboot, /usr/local/bin/winboot *
